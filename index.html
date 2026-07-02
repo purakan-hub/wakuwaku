@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ぷらかん | ふるさと納税 知識認証チャレンジ</title>
+<style>
+  :root{
+    --ink:#2b211c;
+    --sub:#7a6a58;
+    --line:#e7ded0;
+    --blue:#1a73e8;
+    --blue-dark:#1558b0;
+    --can-body:#cf9a5c;
+    --can-body-dark:#b9803f;
+    --can-cream:#f3e3c4;
+    --bg:#f6f1e8;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px 12px;
+  }
+  .card{
+    width:100%;
+    max-width:440px;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:12px;
+    box-shadow:0 10px 30px rgba(80,60,30,0.12);
+    padding:40px 30px 34px;
+    text-align:center;
+  }
+  .logo-wrap{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:14px;
+    margin-bottom:6px;
+  }
+  .logo-wrap svg{ width:64px; height:64px; flex:0 0 auto; }
+  .wordmark{ text-align:left; }
+  .wordmark .roman{
+    font-size:13px;
+    color:var(--sub);
+    letter-spacing:1px;
+    font-family:Georgia,"Times New Roman",serif;
+    margin-bottom:-2px;
+  }
+  .wordmark .jp{
+    font-size:38px;
+    font-weight:800;
+    color:var(--ink);
+    line-height:1;
+  }
+  .tagline{
+    font-size:13.5px;
+    color:var(--sub);
+    margin:18px 0 26px;
+    line-height:1.7;
+  }
+  .cta{
+    display:inline-block;
+    background:var(--blue);
+    color:#fff;
+    text-decoration:none;
+    font-size:15px;
+    font-weight:700;
+    padding:13px 30px;
+    border-radius:8px;
+    transition:background .15s ease;
+  }
+  .cta:hover{ background:var(--blue-dark); }
+  .footnote{
+    font-size:11px;
+    color:#b3a48f;
+    margin-top:22px;
+    line-height:1.6;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo-wrap">
+    <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="60" cy="26" rx="34" ry="12" fill="#f3e3c4"/>
+      <ellipse cx="60" cy="26" rx="34" ry="12" fill="none" stroke="#b9803f" stroke-width="3"/>
+      <path d="M26,26 L26,88 A34,12 0 0,0 94,88 L94,26" fill="#cf9a5c" stroke="#b9803f" stroke-width="3"/>
+      <rect x="26" y="54" width="68" height="30" fill="#ffffff"/>
+      <line x1="26" y1="54" x2="94" y2="54" stroke="#b9803f" stroke-width="2"/>
+      <line x1="26" y1="84" x2="94" y2="84" stroke="#b9803f" stroke-width="2"/>
+      <text x="60" y="77" font-family="Arial, sans-serif" font-size="30" font-weight="900" fill="#cf9a5c" text-anchor="middle">P</text>
+      <ellipse cx="60" cy="88" rx="34" ry="12" fill="none" stroke="#b9803f" stroke-width="3"/>
+    </svg>
+    <div class="wordmark">
+      <div class="roman">purakan</div>
+      <div class="jp">ぷらかん</div>
+    </div>
+  </div>
+
+  <div class="tagline">
+    総務省の制度ルール・告示第179号の地場産品基準・受入額統計をもとにした<br>
+    ふるさと納税 知識認証チャレンジへようこそ。
+  </div>
+
+  <a class="cta" href="furusato_ninsho_game.html">認証にすすむ ▶</a>
+
+  <div class="footnote">個人利用・非公式ファンメイド</div>
+</div>
+</body>
+</html>

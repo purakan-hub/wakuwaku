@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ふるさと納税 知識認証チャレンジ</title>
+<style>
+  :root{
+    --ink:#222;
+    --sub:#5f6368;
+    --line:#dcdfe3;
+    --blue:#1a73e8;
+    --blue-dark:#1558b0;
+    --ok-green:#0a9b57;
+    --ng-red:#d93025;
+    --bg:#eef1f4;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px 12px;
+  }
+  .app{ width:100%; max-width:560px; }
+  .topline{
+    font-size:13.5px;
+    color:var(--sub);
+    text-align:center;
+    margin-bottom:10px;
+  }
+
+  /* ===== reCAPTCHA風チェックボックス（スタート画面） ===== */
+  .rc-checkbox-card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:4px;
+    box-shadow:0 1px 3px rgba(0,0,0,0.12);
+    padding:16px 18px;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    cursor:pointer;
+    user-select:none;
+  }
+  .rc-box{
+    width:30px; height:30px;
+    border:2px solid #c1c1c1;
+    border-radius:3px;
+    background:#fff;
+    flex:0 0 auto;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .rc-box.checking{ border-color:var(--blue); }
+  .rc-box.checked{
+    border-color:var(--ok-green);
+    color:var(--ok-green);
+    font-size:18px;
+    font-weight:900;
+  }
+  .rc-spinner{
+    width:18px;height:18px;
+    border:3px solid #cfe0fb;
+    border-top-color:var(--blue);
+    border-radius:50%;
+    animation:spin .7s linear infinite;
+    display:none;
+  }
+  .rc-box.checking .rc-spinner{ display:block; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .rc-label{ font-size:17px; color:#3c4043; line-height:1.3; flex:1; }
+  .rc-brand{ text-align:center; flex:0 0 auto; }
+  .rc-brand .rc-logo{ font-size:34px; line-height:1; }
+  .rc-brand .rc-word{ font-size:12px; color:#6b6b6b; font-weight:600; margin-top:2px; }
+  .rc-brand .rc-links{ font-size:10px; color:#9aa0a6; margin-top:1px; }
+  .start-desc{
+    text-align:center; font-size:13.5px; color:var(--sub);
+    margin-top:16px; line-height:1.7; padding:0 6px;
+  }
+  .start-count{ text-align:center; font-size:14px; color:var(--ink); margin-top:14px; font-weight:700; }
+
+  /* ===== チャレンジ画面（青バナー＋3×3グリッド） ===== */
+  .challenge-box{
+    background:#fff;
+    border-radius:4px;
+    border:1px solid var(--line);
+    box-shadow:0 1px 4px rgba(0,0,0,0.15);
+    overflow:hidden;
+  }
+  .challenge-banner{
+    background:var(--blue);
+    color:#fff;
+    padding:16px 18px 14px;
+  }
+  .challenge-banner .meta{
+    display:flex; justify-content:space-between;
+    font-size:12.5px; opacity:0.85; margin-bottom:8px;
+  }
+  .challenge-banner .headline{
+    font-size:25px;
+    font-weight:800;
+    line-height:1.3;
+  }
+  .challenge-banner .sub{
+    font-size:14px; font-weight:400; opacity:0.92; margin-top:4px;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:1px;
+    background:var(--line);
+  }
+  .tile{
+    position:relative;
+    min-height:150px;
+    background:#fbfbfc;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:14px 12px;
+    text-align:center;
+    cursor:pointer;
+    user-select:none;
+  }
+  .tile .txt{
+    font-size:15px;
+    font-weight:600;
+    line-height:1.45;
+    color:var(--ink);
+  }
+  .tile .check{
+    position:absolute;
+    top:6px; right:6px;
+    width:24px; height:24px;
+    border-radius:50%;
+    background:#fff;
+    border:2px solid #bbb;
+    display:flex; align-items:center; justify-content:center;
+    font-size:14px; color:transparent;
+  }
+  .tile.selected{ background:#eaf1fd; box-shadow:inset 0 0 0 3px var(--blue); }
+  .tile.selected .check{ background:var(--blue); border-color:var(--blue); color:#fff; }
+  .tile.reveal-correct{ box-shadow:inset 0 0 0 3px var(--ok-green); }
+  .tile.reveal-wrong{ box-shadow:inset 0 0 0 3px var(--ng-red); }
+  .tile.shake{ animation:shake .35s; }
+  @keyframes shake{
+    10%,90%{ transform:translateX(-2px); }
+    20%,80%{ transform:translateX(3px); }
+    30%,50%,70%{ transform:translateX(-5px); }
+    40%,60%{ transform:translateX(5px); }
+  }
+
+  .result-line{ padding:10px 18px 0; font-size:15px; font-weight:700; min-height:22px; }
+  .result-line.ok{ color:var(--ok-green); }
+  .result-line.ng{ color:var(--ng-red); }
+
+  .info-pop{
+    display:none;
+    margin:8px 14px 0;
+    background:#f1f3f4;
+    border-radius:6px;
+    padding:12px 14px;
+    font-size:13px;
+    color:#3c4043;
+    line-height:1.75;
+    max-height:180px;
+    overflow-y:auto;
+  }
+  .info-pop.show{ display:block; }
+  .info-pop .row{ margin-bottom:4px; }
+  .info-pop .row b{ color:var(--ink); }
+
+  .wrong-explain{
+    display:none;
+    margin:10px 14px 0;
+    background:#fdeceb;
+    border:1px solid #f6c6c2;
+    border-radius:6px;
+    padding:12px 14px;
+    font-size:14px;
+    color:#3c4043;
+    line-height:1.75;
+    max-height:240px;
+    overflow-y:auto;
+  }
+  .wrong-explain.show{ display:block; }
+  .wrong-explain .ex-row{ margin-bottom:9px; }
+  .wrong-explain .ex-row:last-child{ margin-bottom:0; }
+  .wrong-explain .ex-row b{ color:var(--ng-red); }
+  .wrong-explain .ex-row.miss b{ color:#b2620a; }
+  .wrong-explain .cite{ color:var(--sub); font-size:12.5px; }
+
+  .challenge-footer{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 16px 16px;
+  }
+  .icon-row{ display:flex; gap:16px; }
+  .icon-btn{
+    width:40px; height:40px; border-radius:50%; border:none;
+    background:transparent; color:#5f6368; font-size:20px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .icon-btn:hover{ background:#f1f3f4; }
+  .btn-confirm{
+    background:var(--blue); color:#fff; border:none; border-radius:4px;
+    padding:12px 28px; font-size:16px; font-weight:700; cursor:pointer;
+  }
+  .btn-confirm:hover{ background:var(--blue-dark); }
+  .btn-confirm:disabled{ background:#bcd0ef; cursor:not-allowed; }
+
+  /* ===== 終了画面 ===== */
+  .end-box{
+    background:#fff; border-radius:4px; border:1px solid var(--line);
+    box-shadow:0 1px 4px rgba(0,0,0,0.15);
+    padding:30px 24px; text-align:center; display:none;
+  }
+  .end-box .stamp{
+    display:inline-block; border:3px solid var(--ok-green); color:var(--ok-green);
+    font-weight:900; font-size:13px; padding:5px 12px; border-radius:6px;
+    transform:rotate(-6deg); margin-bottom:10px; letter-spacing:2px;
+  }
+  .end-box h1{ font-size:22px; margin:6px 0 4px; }
+  .end-box .score{ font-size:15.5px; color:var(--sub); margin-bottom:16px; line-height:1.8; }
+  .end-box .score b{ color:var(--ink); }
+  .badge-row{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:20px; }
+  .badge{ background:#f1f3f4; border-radius:20px; font-size:12.5px; padding:6px 12px; color:var(--sub); }
+
+  /* ===== クーポン演出 ===== */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(20,20,20,0.55);
+    display:none; align-items:center; justify-content:center;
+    z-index:50; padding:16px;
+  }
+  .modal-overlay.show{ display:flex; }
+  .coupon-card{
+    background:#fffdf6; width:100%; max-width:340px; border-radius:12px;
+    padding:22px 22px 20px; text-align:center;
+    box-shadow:0 20px 50px rgba(0,0,0,0.35);
+    position:relative; border:2px dashed #d8a23a;
+    animation:pop .35s ease;
+  }
+  @keyframes pop{ 0%{ transform:scale(0.85); opacity:0; } 100%{ transform:scale(1); opacity:1; } }
+  .coupon-card .kk-emoji{ font-size:40px; }
+  .coupon-card h2{ font-size:16.5px; margin:6px 0 2px; color:#8a5a00; }
+  .coupon-card p{ font-size:13.5px; color:#7a6a4a; line-height:1.6; margin:6px 0 12px; }
+  .coupon-code{
+    background:#fff; border:2px dashed #d8a23a; border-radius:8px;
+    padding:10px; font-size:19px; font-weight:900; letter-spacing:3px;
+    color:#a15b00; margin-bottom:6px;
+  }
+  .coupon-card .disclaimer{ font-size:10.5px; color:#a89a80; line-height:1.5; margin:10px 0 12px; }
+  .streak-badge{
+    position:absolute; top:-12px; left:50%; transform:translateX(-50%);
+    background:#c2185b; color:#fff; font-size:11.5px; font-weight:700;
+    padding:4px 12px; border-radius:20px; white-space:nowrap;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topline">ふるさと納税 知識認証チャレンジ（個人利用・非公式ファンメイド）</div>
+
+  <!-- チャレンジ画面：3×3マス（最初からこのページを表示） -->
+  <div class="challenge-box" id="challengeBox">
+    <div class="challenge-banner">
+      <div class="meta">
+        <span id="roundLabel">問題 1 / 3</span>
+        <span id="streakLabel">🔥連続正解 0　ミス 0</span>
+      </div>
+      <div class="headline" id="headlineText">正しい文章</div>
+      <div class="sub" id="subText">をすべて選択してください</div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="result-line" id="resultLine"></div>
+    <div class="wrong-explain" id="wrongExplain"></div>
+    <div class="info-pop" id="infoPop"></div>
+    <div class="challenge-footer">
+      <div class="icon-row">
+        <button class="icon-btn" title="この問題をスキップ" onclick="skipRound()">🔄</button>
+        <button class="icon-btn" title="根拠条文を見る" onclick="toggleInfo()">ⓘ</button>
+      </div>
+      <button class="btn-confirm" id="confirmBtn" onclick="onConfirmClick()">確認</button>
+    </div>
+  </div>
+
+  <!-- 終了画面 -->
+  <div class="end-box" id="endBox">
+    <div class="stamp">認証完了 VERIFIED</div>
+    <h1 id="endTitle">認証成功！</h1>
+    <div class="score" id="endScore"></div>
+    <div class="badge-row" id="badgeRow"></div>
+    <button class="btn-confirm" onclick="location.reload()">もう一度挑戦する</button>
+  </div>
+
+  <!-- reCAPTCHA風チェックボックス：1問目と同じページの下部に配置（演出用・装飾） -->
+  <div id="rcFooter" style="margin-top:14px;">
+    <div class="rc-checkbox-card" id="rcCard" onclick="onCheckboxClick()">
+      <div class="rc-box" id="rcBox"><div class="rc-spinner"></div></div>
+      <div class="rc-label">私はふるさと納税制度を<br>理解しています</div>
+      <div class="rc-brand">
+        <div class="rc-logo">🔄🛡️</div>
+        <div class="rc-word">たぶんCAPTCHA</div>
+        <div class="rc-links">全61問からランダム出題</div>
+      </div>
+    </div>
+    <div class="start-desc">
+      総務省の制度ルール・告示第179号の地場産品基準・受入額統計（年度明記）から○✕の文章を3×3マスに並べて出題しています。
+    </div>
+  </div>
+</div>
+
+<!-- 3問連続正解ボーナス -->
+<div class="modal-overlay" id="couponOverlay">
+  <div class="coupon-card">
+    <div class="streak-badge">🔥 3問連続正解ボーナス</div>
+    <div class="kk-emoji">🍡🎉</div>
+    <h2>熊本菓房 スイーツ引換クーポン(サンプル)</h2>
+    <p>3問連続で正解したご褒美に、ゲーム内ボーナスクーポンを発行しました！</p>
+    <div class="coupon-code" id="couponCode">KUMAMOTO-XXXXXX</div>
+    <div class="disclaimer">※これはミニゲーム内の演出用サンプルコードです。熊本菓房の実店舗・オンラインショップで実際に利用できる割引・引換券ではありません。</div>
+    <button class="btn-confirm" onclick="closeCoupon()">認証を続ける ▶</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   問題データ（○✕形式、全61問）
+   出典: 総務省「ふるさと納税に関する現況調査結果」等の公表資料、
+   総務省告示第179号（ふるさと納税の指定基準）及び同運用Q&A
+   （2026年4月時点＝別紙１・告示第5条の号番号で表記。
+   2026年10月の改正後は号番号が第6条にずれる点に留意）
+
+   ゲーム形式: 3×3マス（9択）に文章タイルを並べ、
+   「正しい文章」または「誤っている文章」のどちらかを
+   指示された側だけ、すべて選んで確認するreCAPTCHA風クイズ。
+   ========================================================= */
+
+const QUESTIONS = [
+  // ---- 制度ルール（基本） ----
+  {q:"返礼品の調達価格は、寄附額に対して3割以下と定められている。", a:true, cite:"返礼割合基準"},
+  {q:"返礼品は、寄附先自治体の地場産品でなければならない。", a:true, cite:"地場産品基準"},
+  {q:"ワンストップ特例制度は、年間の寄附先が5自治体以内の人が対象である。", a:true, cite:"ワンストップ特例制度"},
+  {q:"ワンストップ特例を申請した後に確定申告をすると、そのワンストップ特例の申請は無効になる。", a:true, cite:"ワンストップ特例制度"},
+  {q:"ワンストップ特例は、確定申告が不要な給与所得者等が対象の制度である。", a:true, cite:"ワンストップ特例制度"},
+  {q:"年間6自治体以上に寄附した場合、ワンストップ特例は使えず確定申告が必要になる。", a:true, cite:"ワンストップ特例制度"},
+  {q:"2025年10月以降、ふるさと納税サイト経由のポイント付与は禁止された。", a:true, cite:"募集適正基準"},
+  {q:"クレジットカード会社が通常付与するポイント還元は、2025年10月の禁止対象に含まれない。", a:true, cite:"募集適正基準"},
+  {q:"控除を受けられる寄附額の上限（目安）は、年収や家族構成によって変わる。", a:true, cite:"寄附金控除の仕組み"},
+  {q:"控除上限内であれば、自己負担額は寄附額の多寡にかかわらず一律2,000円である。", a:true, cite:"寄附金控除の仕組み"},
+  {q:"返礼品としてQUOカードなどの金券を送ることは、制度上認められている。", a:false, cite:"募集適正基準"},
+  {q:"ふるさと納税は、所得税・住民税の「寄附金控除」の仕組みを利用した制度である。", a:true, cite:"制度の基本"},
+  {q:"ふるさと納税の対象となる自治体は、総務大臣が指定基準に基づいて指定する仕組みになっている。", a:true, cite:"指定制度"},
+  {q:"指定基準に違反した自治体は、総務大臣による指定を取り消されることがある。", a:true, cite:"指定制度"},
+  {q:"ワンストップ特例の申請書は、寄附した翌年の1月10日必着が期限である。", a:true, cite:"ワンストップ特例制度"},
+  {q:"確定申告でふるさと納税の控除を受ける場合の申告期限は、原則として寄附した翌年の3月15日である。", a:true, cite:"確定申告"},
+  {q:"ふるさと納税の返礼品は、税法上「一時所得」に区分される。", a:true, cite:"税務上の扱い"},
+  {q:"返礼品の返礼割合は、送料等を含めた調達価格ベースで判定される。", a:true, cite:"返礼割合基準"},
+  {q:"2023年10月の改正で、熟成肉と精米は同一都道府県産の原材料のみを使うことが基準に加わった。", a:true, cite:"地場産品基準 第5条3号イ"},
+  {q:"ワンストップ特例を使うと、所得税と住民税の両方から控除される。", a:false, cite:"ワンストップ特例制度"},
+  {q:"1年間にふるさと納税できる自治体の数には上限がある。", a:false, cite:"制度の基本"},
+  {q:"ふるさと納税は、その年の1月1日〜12月31日の寄附がその年の控除対象になる。", a:true, cite:"制度の基本"},
+  {q:"総務省は2026年、ふるさと納税ポータルサイト運営事業者に手数料引下げを要請した。", a:true, cite:"制度運用の動き"},
+
+  // ---- 地場産品基準（告示第179号・第5条各号／2026年4〜9月時点の号番号） ----
+  {q:"【第5条2号】区域内産の牛乳や果物を100%使用し、区域外で製造されたジェラートは、2号基準を満たすと考えられる。", a:true, cite:"第5条2号"},
+  {q:"【第5条2号】区域内産の牛乳を約1割しか使用していない区域外製造のアイスクリームは、2号基準を満たす。", a:false, cite:"第5条2号"},
+  {q:"【第5条2号】原材料の柑橘のうち9割以上に区域内産を使用したジュースは、2号基準を満たすと考えられる。", a:true, cite:"第5条2号"},
+  {q:"【第5条2号】区域内産の醤油・ポン酢を使っているだけで、区域外で加工されたもつ鍋・水炊きは、2号基準を満たす。", a:false, cite:"第5条2号"},
+  {q:"【第5条3号】区域外産の豚肉を、区域内で切断・調理・袋詰めした豚肉加工品は、3号基準を満たし得る。", a:true, cite:"第5条3号"},
+  {q:"【第5条3号】区域外から調達したブロック肉を、区域内で単に切断・パック詰めしただけの精肉は、3号基準を満たす。", a:false, cite:"第5条3号"},
+  {q:"【第5条3号】区域内での工程が枝肉の切断のみである精肉は、3号基準を満たす。", a:false, cite:"第5条3号"},
+  {q:"【第5条3号】海外で生産され、区域内事業者が検品しているだけのラジオは、3号基準を満たす。", a:false, cite:"第5条3号"},
+  {q:"【第5条3号】区域外で製造されたビールに、自治体オリジナルのシールを貼っただけのものは、3号基準を満たす。", a:false, cite:"第5条3号"},
+  {q:"【第5条3号イ】輸入した海外産牛肉を区域内で熟成させたものは、3号イの特則により地場産品として認められる。", a:false, cite:"第5条3号イ"},
+  {q:"【第5条3号イ】無洗米加工は、3号イにいう「玄米の精白」に含まれる。", a:true, cite:"第5条3号イ"},
+  {q:"【第5条4号】複数市町村を管轄するJAが、区域内産米と区域外産米をブレンドして「○○米」として出荷したものは、4号基準（近隣混在）を満たし得る。", a:true, cite:"第5条4号"},
+  {q:"【第5条4号】区域内産と区域外産を全国の店舗で区別なく扱っているアイスクリームは、4号基準を満たす。", a:false, cite:"第5条4号"},
+  {q:"【第5条5号】一般に流通している物品にロゴをプリントしただけのものは、5号基準（キャラクターグッズ等）を満たす。", a:false, cite:"第5条5号"},
+  {q:"【第5条5号】包装紙に地方団体名が記載されているだけのものは、5号基準を満たす。", a:false, cite:"第5条5号"},
+  {q:"【第5条6号】区域内産のそばと区域外産のそばつゆのセットは、そばの価値が全体の7割以上であれば6号基準（附帯）を満たし得る。", a:true, cite:"第5条6号"},
+  {q:"【第5条6号】区域外産のビールと区域内産のタオルをセットにしたものは、6号基準を満たす。", a:false, cite:"第5条6号"},
+  {q:"【第5条7号】当該地方団体が主催する花火大会の観覧は、7号基準（区域内役務）を満たし得る。", a:true, cite:"第5条7号"},
+  {q:"【第5条7号】区域内にある全国チェーンの飲食店での飲食は、7号基準を満たす。", a:false, cite:"第5条7号"},
+  {q:"【第5条7号】区域内を訪れずに利用できる宅配クリーニングサービスは、7号基準を満たす。", a:false, cite:"第5条7号"},
+  {q:"【第5条7号】区域内を訪れるための航空券等の交通手段のみを単独で提供するものは、7号基準を満たす。", a:false, cite:"第5条7号"},
+  {q:"姉妹都市や友好都市の特産品は、その関係があるというだけで地場産品基準のいずれかの号を満たす。", a:false, cite:"地場産品基準（いずれの号にも非該当）"},
+  {q:"【告示第4条】返礼割合は、一定期間の通算で3割以下にすればよく、一時的に4割になっても問題ない。", a:false, cite:"告示第4条・返礼割合基準"},
+  {q:"【告示第4条1号】返礼品等の調達費用は、商品の原価や定価をもとに算定する。", a:false, cite:"告示第4条1号"},
+  {q:"【告示第2条1号ロ】ポータルサイト運営事業者が、寄附に付随して寄附者にポイントを付与することは禁止されている。", a:true, cite:"告示第2条1号ロ"},
+  {q:"【告示第2条1号ロ】クレジットカード会社が通常の決済で付与するポイントは、ふるさと納税の決済に限定して追加的に付与するのでなければ禁止の対象にならない。", a:true, cite:"告示第2条1号ロ⑵"},
+  {q:"【告示第2条1号ホ】感謝状やお礼状は、経済的価値がないため返礼品等に該当しないと考えられる。", a:true, cite:"告示第2条1号ホ"},
+  {q:"【告示第2条1号ニ】「お得」「コスパ最強」といった表現を返礼品の宣伝に使うことは、総務省のQ&A上問題ないとされている。", a:false, cite:"告示第2条1号ニ"},
+
+  // ---- 統計・ランキング（年度を明記） ----
+  {q:"総務省調査の令和5年度（2023年）都道府県別受入額で1位は北海道である。", a:true, cite:"令和5年度統計"},
+  {q:"令和5年度（2023年）都道府県別受入額で2位は福岡県である。", a:true, cite:"令和5年度統計"},
+  {q:"令和5年度（2023年）都道府県別受入額で3位は宮崎県である。", a:true, cite:"令和5年度統計"},
+  {q:"令和5年度（2023年）都道府県別受入額トップ10に東京都が入っている。", a:false, cite:"令和5年度統計"},
+  {q:"令和5年度（2023年）の全国合計の受入額は1兆円を超えた。", a:true, cite:"令和5年度統計"},
+  {q:"令和6年度（2024年）の受入額は令和5年度より増加し、5年連続で過去最高を更新した。", a:true, cite:"令和6年度統計"},
+  {q:"令和6年度（2024年）の都道府県別受入額でも1位は北海道である。", a:true, cite:"令和6年度統計"},
+  {q:"令和6年度課税分の住民税控除額（他自治体への流出額）が最も多い都道府県は東京都である。", a:true, cite:"令和6年度課税分統計"},
+  {q:"令和6年度課税分の市区町村別住民税控除額が最も多いのは横浜市である。", a:true, cite:"令和6年度課税分統計"},
+  {q:"令和5年度（2023年）の市区町村別受入額で1位は宮崎県都城市である。", a:true, cite:"令和5年度統計"}
+];
+
+const ROUNDS_PER_GAME = 3;
+const TILES_PER_ROUND = 9;
+const MIN_MATCH = 2;
+const MAX_MATCH = 6;
+
+let rounds = [];
+let roundIdx = 0;
+let mistakes = 0;
+let streak = 0;
+let couponsIssued = 0;
+let selectedSet = new Set();
+let locked = false;
+let awaitingNext = false;
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function buildRounds(){
+  const trueBank = shuffle(QUESTIONS.filter(q=>q.a===true));
+  const falseBank = shuffle(QUESTIONS.filter(q=>q.a===false));
+  const result = [];
+
+  for(let r=0; r<ROUNDS_PER_GAME; r++){
+    const target = true; // 常に「正しい文章（○）」を選ばせる
+    const matchBank = target ? trueBank : falseBank;
+    const otherBank = target ? falseBank : trueBank;
+
+    const matchCount = MIN_MATCH + Math.floor(Math.random()*(MAX_MATCH-MIN_MATCH+1));
+    const safeMatchCount = Math.min(matchCount, matchBank.length);
+    const distractorCount = TILES_PER_ROUND - safeMatchCount;
+    const safeDistractorCount = Math.min(distractorCount, otherBank.length);
+
+    const chosenMatch = matchBank.splice(0, safeMatchCount);
+    const chosenOther = otherBank.splice(0, safeDistractorCount);
+
+    let tiles = shuffle(chosenMatch.concat(chosenOther)).map(item=>({
+      q:item.q, cite:item.cite, correct:(item.a===target)
+    }));
+
+    result.push({ target, tiles });
+  }
+  return result;
+}
+
+function onCheckboxClick(){
+  // 演出用のみ：チェックを入れるとスピナー→チェック済みマークになるが、
+  // ゲームの進行自体には影響しない（reCAPTCHAの雰囲気を出すための装飾）。
+  const box = document.getElementById("rcBox");
+  if(box.classList.contains("checked")) return;
+  box.classList.add("checking");
+  setTimeout(()=>{
+    box.classList.remove("checking");
+    box.classList.add("checked");
+    box.innerHTML = "✓";
+  }, 700);
+}
+
+function startGame(){
+  rounds = buildRounds();
+  roundIdx = 0; mistakes = 0; streak = 0; couponsIssued = 0;
+  document.getElementById("challengeBox").style.display = "block";
+  document.getElementById("endBox").style.display = "none";
+  renderRound();
+}
+
+// ページを開いたら1問目からすぐに開始する
+startGame();
+
+function renderRound(){
+  selectedSet = new Set();
+  locked = false;
+  const round = rounds[roundIdx];
+
+  document.getElementById("roundLabel").textContent = `問題 ${roundIdx+1} / ${rounds.length}`;
+  document.getElementById("streakLabel").textContent = `🔥連続正解 ${streak}　ミス ${mistakes}`;
+  document.getElementById("headlineText").textContent = round.target ? "正しい文章" : "誤っている文章";
+  document.getElementById("subText").textContent = "をすべて選択してください";
+  document.getElementById("resultLine").textContent = "";
+  document.getElementById("resultLine").className = "result-line";
+  document.getElementById("infoPop").classList.remove("show");
+  document.getElementById("infoPop").innerHTML = "";
+  document.getElementById("wrongExplain").classList.remove("show");
+  document.getElementById("wrongExplain").innerHTML = "";
+  awaitingNext = false;
+  const confirmBtn = document.getElementById("confirmBtn");
+  confirmBtn.textContent = "確認";
+  confirmBtn.disabled = false;
+
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  round.tiles.forEach((t, i)=>{
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    tile.dataset.idx = i;
+    tile.innerHTML = `<div class="check">✓</div><div class="txt">${t.q}</div>`;
+    tile.addEventListener("click", ()=> toggleTile(tile, i));
+    grid.appendChild(tile);
+  });
+}
+
+function toggleTile(el, idx){
+  if(locked) return;
+  if(selectedSet.has(idx)){
+    selectedSet.delete(idx);
+    el.classList.remove("selected");
+  } else {
+    selectedSet.add(idx);
+    el.classList.add("selected");
+  }
+}
+
+function toggleInfo(){
+  const pop = document.getElementById("infoPop");
+  if(pop.classList.contains("show")){
+    pop.classList.remove("show");
+    return;
+  }
+  const round = rounds[roundIdx];
+  const uniqueCites = [...new Set(round.tiles.map(t=>t.cite))];
+  pop.innerHTML = "<div class=\"row\"><b>根拠条文・出典:</b></div>" + uniqueCites.map(c=>`<div class="row">・${c}</div>`).join("");
+  pop.classList.add("show");
+}
+
+function skipRound(){
+  if(locked) return;
+  streak = 0;
+  roundIdx++;
+  goNext();
+}
+
+function onConfirmClick(){
+  if(awaitingNext){
+    proceedAfterWrong();
+  } else {
+    submitAnswer();
+  }
+}
+
+function submitAnswer(){
+  if(locked) return;
+  locked = true;
+  const round = rounds[roundIdx];
+  const tiles = document.querySelectorAll("#grid .tile");
+  let allCorrect = true;
+
+  tiles.forEach((el, idx)=>{
+    const isCorrect = round.tiles[idx].correct;
+    const isSelected = selectedSet.has(idx);
+    if(isCorrect && isSelected) el.classList.add("reveal-correct");
+    if(!isCorrect && isSelected){ el.classList.add("reveal-wrong"); el.classList.add("shake"); allCorrect=false; }
+    if(isCorrect && !isSelected){ el.classList.add("reveal-wrong"); allCorrect=false; }
+  });
+
+  const resultLine = document.getElementById("resultLine");
+  const confirmBtn = document.getElementById("confirmBtn");
+
+  if(allCorrect){
+    streak++;
+    resultLine.textContent = "✔ 正解！次の問題へ進みます...";
+    resultLine.className = "result-line ok";
+    document.getElementById("streakLabel").textContent = `🔥連続正解 ${streak}　ミス ${mistakes}`;
+    confirmBtn.disabled = true;
+
+    const earnedCoupon = streak>0 && streak%3===0;
+    setTimeout(()=>{
+      roundIdx++;
+      if(earnedCoupon){
+        issueCoupon();
+      } else {
+        goNext();
+      }
+    }, 1300);
+  } else {
+    streak = 0;
+    mistakes++;
+    resultLine.textContent = "✘ 不正解の項目があります。下の解説を確認してください。";
+    resultLine.className = "result-line ng";
+    document.getElementById("streakLabel").textContent = `🔥連続正解 ${streak}　ミス ${mistakes}`;
+
+    showWrongExplanation(round);
+    awaitingNext = true;
+    confirmBtn.textContent = "次の問題へ ▶";
+    confirmBtn.disabled = false;
+  }
+}
+
+function showWrongExplanation(round){
+  const panel = document.getElementById("wrongExplain");
+  let rows = "";
+  round.tiles.forEach((t, idx)=>{
+    const wasSelected = selectedSet.has(idx);
+    if(t.correct && !wasSelected){
+      rows += `<div class="ex-row miss"><b>選び忘れ：</b>${t.q}<br><span class="cite">→ これは正しい文章です（出典: ${t.cite}）</span></div>`;
+    } else if(!t.correct && wasSelected){
+      rows += `<div class="ex-row"><b>誤って選択：</b>${t.q}<br><span class="cite">→ この文章は誤りです（出典: ${t.cite}）</span></div>`;
+    }
+  });
+  panel.innerHTML = rows;
+  panel.classList.add("show");
+}
+
+function proceedAfterWrong(){
+  if(!awaitingNext) return;
+  awaitingNext = false;
+  roundIdx++;
+  goNext();
+}
+
+function goNext(){
+  if(roundIdx >= rounds.length){
+    showEnd();
+  } else {
+    renderRound();
+  }
+}
+
+function generateCouponCode(){
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for(let i=0;i<6;i++) code += chars[Math.floor(Math.random()*chars.length)];
+  return `KUMAMOTO-${code}`;
+}
+
+function issueCoupon(){
+  couponsIssued++;
+  document.getElementById("couponCode").textContent = generateCouponCode();
+  document.getElementById("couponOverlay").classList.add("show");
+}
+
+function closeCoupon(){
+  document.getElementById("couponOverlay").classList.remove("show");
+  goNext();
+}
+
+function showEnd(){
+  document.getElementById("challengeBox").style.display = "none";
+  document.getElementById("endBox").style.display = "block";
+  const endScore = document.getElementById("endScore");
+  const badgeRow = document.getElementById("badgeRow");
+
+  let rank = "";
+  if(mistakes===0) rank = "🏆 パーフェクト！ふるさと納税マイスター";
+  else if(mistakes<=1) rank = "🥈 優秀！ふるさと納税上級者";
+  else if(mistakes<=3) rank = "🥉 認証成功！ふるさと納税ビギナー卒業";
+  else rank = "🔰 認証成功！まずは基本のおさらいから";
+
+  endScore.innerHTML = `全 ${rounds.length} 問中のミス回数：<b>${mistakes}</b>　／　獲得クーポン：<b>${couponsIssued}</b>枚<br>${rank}`;
+  badgeRow.innerHTML = `
+    <span class="badge">📜 制度ルール</span>
+    <span class="badge">🏷 地場産品基準</span>
+    <span class="badge">📊 受入額統計</span>
+    <span class="badge">🍡 熊本菓房クーポン ×${couponsIssued}</span>
+  `;
+}
+</script>
+</body>
+</html>
