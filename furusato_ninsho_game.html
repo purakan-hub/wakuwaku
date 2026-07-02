@@ -120,31 +120,33 @@
   }
   .tile{
     position:relative;
-    min-height:150px;
+    min-height:160px;
     background:#fbfbfc;
     display:flex;
-    align-items:center;
+    align-items:flex-start;
     justify-content:center;
-    padding:14px 12px;
+    padding:38px 14px 16px;
     text-align:center;
     cursor:pointer;
     user-select:none;
   }
   .tile .txt{
-    font-size:15px;
+    font-size:14.5px;
     font-weight:600;
     line-height:1.45;
     color:var(--ink);
+    width:100%;
   }
   .tile .check{
     position:absolute;
-    top:6px; right:6px;
+    top:8px; right:8px;
     width:24px; height:24px;
     border-radius:50%;
     background:#fff;
     border:2px solid #bbb;
     display:flex; align-items:center; justify-content:center;
     font-size:14px; color:transparent;
+    z-index:2;
   }
   .tile.selected{ background:#eaf1fd; box-shadow:inset 0 0 0 3px var(--blue); }
   .tile.selected .check{ background:var(--blue); border-color:var(--blue); color:#fff; }
